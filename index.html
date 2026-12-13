@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BF1 IT Ops Console · Factory IT & Zebra Fleet Diagnostics · concept by Jedidiah Kudaisi</title>
+<meta name="description" content="Interactive concept prototype: factory-floor Zebra fleet monitor, ZPL label validator, spare-parts tracker and Jira Service Management triage with floor runbooks. All telemetry simulated.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5b83d'/%3E%3Cpath d='M18 4 8 18h7l-2 10 11-15h-7z' fill='%230b0f14'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 32 32"><path d="M18 4 8 18h7l-2 10 11-15h-7z"/></svg></div>
+    <div>
+      <div class="title">BF1 IT Ops Console <span class="concept">concept</span></div>
+      <div class="sub">Factory IT &amp; Zebra Fleet Diagnostics · BF1 Austin + Texas warehouses</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <span class="badge sim"><i class="live"></i>Simulated BF1 Telemetry · Zero API Keys Required</span>
+    <span class="clock mono" id="clock"></span>
+    <span class="credit">Built by <b>Jedidiah Kudaisi</b></span>
+  </div>
+</header>
+
+<section class="kpis" id="kpis" aria-label="Key indicators"></section>
+
+<nav class="tabs" id="tabs" aria-label="Views">
+  <button data-tab="fleet" class="on">Fleet &amp; Station Monitor <span class="tc" id="tc-fleet"></span></button>
+  <button data-tab="zpl">ZPL Label Lab <span class="pill sm-pill" id="lab-state">Valid</span></button>
+  <button data-tab="spares">Spare Parts <span class="tc warn" id="tc-spares"></span></button>
+  <button data-tab="jsm">JSM Triage &amp; Runbooks <span class="tc" id="tc-jsm"></span></button>
+</nav>
+
+<main>
+  <!-- FLEET -->
+  <section class="view" id="view-fleet">
+    <div class="fleet-layout">
+      <div class="fleet-main">
+        <div class="toolbar">
+          <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="f-q" type="search" placeholder="Search station, IP, VLAN, MAC, model…" autocomplete="off"></div>
+          <select id="f-site" aria-label="Site"><option value="all">All sites</option><option>BF1 Austin</option><option>Houston Warehouse B</option><option>Dallas Distribution Hub</option></select>
+          <select id="f-type" aria-label="Device type"><option value="all">All device types</option><option value="printers">Zebra printers</option><option value="scanners">Scanners &amp; docks</option><option value="kiosks">MES kiosks</option><option value="network">Switches &amp; APs</option></select>
+          <select id="f-status" aria-label="Health"><option value="all">Any health</option><option>Critical</option><option>Warning</option><option>Healthy</option></select>
+          <button class="qa amber strong" id="btn-sim">Simulate Floor Event</button>
+          <button class="qa ghost" id="btn-reset" title="Reset demo state">Reset</button>
+        </div>
+        <div class="site-row"><div id="site-chips" class="site-chips"></div><span class="muted mono" id="fleet-count"></span></div>
+        <div id="fleet-grid" class="grid"></div>
+      </div>
+      <aside class="panel alerts">
+        <div class="ph"><span><i class="live"></i>Live Alert Stream</span><span class="muted mono" id="alert-count"></span></div>
+        <div id="alert-list" class="alert-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ZPL -->
+  <section class="view" id="view-zpl" hidden>
+    <div class="tpl-row" id="tpl-row"></div>
+    <div class="zpl-layout">
+      <div class="panel zpl-left">
+        <div class="ph"><span>ZPL II source <span class="muted mono" id="zpl-meta"></span></span>
+          <span class="ctl"><select id="zpl-dpi" aria-label="Printer resolution"><option value="203">203 dpi</option><option value="300">300 dpi</option></select>
+          <select id="zpl-stock" aria-label="Label stock"><option value="4x2">4×2″ stock</option><option value="4x6">4×6″ stock</option></select></span></div>
+        <div class="code"><pre id="gutter" class="mono" aria-hidden="true"></pre><textarea id="zpl-editor" class="mono" spellcheck="false" autocomplete="off" aria-label="ZPL editor"></textarea></div>
+        <div class="ph sub"><span>Syntax &amp; parameter validator</span><span class="muted">click an issue to jump to the line</span></div>
+        <div id="zpl-issues" class="issues"></div>
+      </div>
+      <div class="zpl-right">
+        <div class="panel preview">
+          <div class="ph"><span>Live label preview</span><span class="muted mono" id="label-dims"></span></div>
+          <div class="label-stage"><div id="label-svg"></div></div>
+        </div>
+        <div class="panel diag">
+          <div class="ph"><span>One-click diagnostics · raw TCP 9100</span><button class="linkbtn" id="btn-clear-log">clear</button></div>
+          <div class="diag-ctl">
+            <select id="diag-printer" aria-label="Target printer"></select>
+            <button class="qa" data-diag="jc">Run Media Calibration (~JC)</button>
+            <button class="qa" data-diag="wc">Print Test Config (~WC)</button>
+            <button class="qa amber" data-diag="send">Send Test Label to Selected Zebra</button>
+          </div>
+          <div id="diag-log" class="diag-log mono"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPARES -->
+  <section class="view" id="view-spares" hidden>
+    <div class="spares-layout">
+      <div class="panel">
+        <div class="ph"><span>Critical floor spares · BF1 &amp; TX warehouses</span><button class="qa amber" id="btn-po-all">Auto-draft POs for all critical</button></div>
+        <div class="stats" id="spare-stats"></div>
+        <div class="table-wrap"><table class="spares">
+          <thead><tr><th>Part / SKU</th><th>Location / Bin</th><th class="num">On hand</th><th class="num">Reorder at</th><th>Lead time</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="spare-rows"></tbody>
+        </table></div>
+      </div>
+      <aside class="panel">
+        <div class="ph"><span>Reorder queue</span><span class="muted">restock POs</span></div>
+        <div id="po-list" class="po-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- JSM -->
+  <section class="view" id="view-jsm" hidden>
+    <div class="jsm-layout">
+      <aside class="panel tlist">
+        <div class="ph"><span>Service desk queue</span>
+          <span class="seg"><button data-tf="active" class="on">Active</button><button data-tf="resolved">Resolved</button><button data-tf="all">All</button></span></div>
+        <div id="ticket-list" class="ticket-list"></div>
+      </aside>
+      <div class="panel ticket-detail" id="ticket-detail"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Concept prototype by <b>Jedidiah Kudaisi</b> for the Base Power Industrial IT Support Specialist role.</span>
+  <span class="muted">Not affiliated with or endorsed by Base Power Company. All devices, IPs, serials, tickets and telemetry are simulated.</span>
+</footer>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="zpl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
